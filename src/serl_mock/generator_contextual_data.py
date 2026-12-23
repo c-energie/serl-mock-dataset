@@ -15,6 +15,7 @@ from .ids import (
     load_puprn_list_csv,
 )
 from .generator_household_traits import load_household_traits
+from .grid_cell import grid_cell_id
 from .paths import MOCK_CLIMATE_DIR
 from .utils import (
     read_config, seed_random, ensure_output_dir,
@@ -182,9 +183,11 @@ class SERLContextualVariablesGenerator:
         """Geometric fallback: assign each PUPRN to a randomly sampled ERA5 grid cell.
 
         Used only when climate CSVs are not yet available.  Locations are drawn
-        uniformly within *area* and snapped to the nearest grid point.  The
-        ``grid_cell`` identifier uses the same zero-padded ``<col>_<row>`` format
-        as the SERL climate data schema (e.g. ``03_01``).
+        uniformly within *area* and snapped to the grid points *grid* lays over
+        it from its north-west corner (the points a CDS download of *area*
+        returns when its edges sit on the ERA5 grid, as the default area's do).
+        The ``grid_cell`` identifier is SERL's ``xx_yy``, counted from 61N 8W
+        whatever *area* is (see :mod:`serl_mock.grid_cell`).
         """
         north, west, south, east = (
             float(area[0]), float(area[1]), float(area[2]), float(area[3])
@@ -201,7 +204,7 @@ class SERLContextualVariablesGenerator:
         for puprn, raw_lat, raw_lon in zip(puprns, raw_lats, raw_lons):
             row = max(0, min(round((north - float(raw_lat)) / lat_step), max_row))
             col = max(0, min(round((float(raw_lon) - west) / lon_step), max_col))
-            result[puprn] = f"{col:02d}_{row:02d}"
+            result[puprn] = grid_cell_id(north - row * lat_step, west + col * lon_step)
         return result
 
     # ---------- File naming ----------
