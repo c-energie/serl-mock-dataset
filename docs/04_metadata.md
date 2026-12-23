@@ -274,7 +274,7 @@ For flag value codes see the [Flag codes](#flag-codes) section at the bottom.
 | PUPRN | text | Pseudonymised household identifier |
 | Region | text | Government Office Region (e.g. LONDON, NORTH WEST, WALES) or `SCOTLAND`; consistent with the household's EPC `epcVersion` (a Scotland EPC always pairs with `Region = SCOTLAND`, and vice versa) |
 | LSOA | text | LSOA code; prefixed `W01` for Wales, `S01` for Scotland, `E01` for all other regions |
-| grid_cell | text | ERA5 grid-cell identifier assigned to the household; sampled from cells present in the downloaded climate CSVs when available, otherwise assigned geometrically over the configured weather bounding box |
+| grid_cell | text | ERA5 grid-cell identifier assigned to the household, in SERL's `xx_yy` format counted from 61N 8W (see Climate Data below); sampled from cells present in the downloaded climate CSVs when available, otherwise assigned geometrically over the configured weather bounding box |
 | IMD_quintile | int | Index of Multiple Deprivation quintile (1 = most deprived, 5 = least deprived) |
 
 ---
@@ -346,7 +346,7 @@ For flag value codes see the [Flag codes](#flag-codes) section at the bottom.
 
 | Column | Type | Description |
 |---|---|---|
-| grid_cell | text | ERA5 spatial grid cell identifier (format `<col>_<row>`, zero-padded to 2 digits, e.g. `03_28`) |
+| grid_cell | text | ERA5 grid cell identifier in SERL's format `xx_yy`, zero-padded to 2 digits (e.g. `14_34` is 57.5N 0.5E). SERL's climate documentation (`docs/documentation/SERL/8666_serl_climate_documentation_edition07.pdf`, UK Data Service study 8666): "The grid_cell variable is in the format xx_yy where xx indicates latitude and yy indicates longitude such that 00_00 refers to latitude 61 and longitude -8 and an increase of 1 in xx represents a -0.25 change in latitude and an increase of 1 in yy indicates a +0.25 increase in longitude". The origin is fixed at 61N 8W whatever `weather.area` was downloaded, so with the default area the first row is `04_00` (60N 8W); an area reaching north of 61N or west of 8W has no SERL name and is refused. Implemented in `grid_cell.py` |
 | analysis_date | text | Local calendar date (DD/MM/YYYY, e.g. `01/08/2019`) |
 | date_time_utc | text | UTC timestamp of the observation (YYYY-MM-DDTHH:MM:SSZ, e.g. `2019-08-01T03:00:00Z`) |
 | 2m_temperature_K | float | Air temperature at 2 m above ground (Kelvin; subtract 273.15 for °C) |

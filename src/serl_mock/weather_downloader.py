@@ -5,7 +5,8 @@ Download ERA5 reanalysis weather data via the Copernicus Climate Data Store (CDS
 The downloaded variables match the SERL climate data schema described in
 docs/04_metadata.md:
 
-    grid_cell                           — ERA5 grid cell identifier
+    grid_cell                           — ERA5 grid cell identifier, SERL's xx_yy from 61N 8W
+                                          (see grid_cell.py)
     PUPRN                               — linked household ID (added downstream)
     analysis_date                       — local calendar date
     date_time_utc                       — UTC timestamp
@@ -40,6 +41,7 @@ from typing import Any, Dict, List, Optional, Union
 import cdsapi
 import pandas as pd
 
+from .grid_cell import GRID_CELL_STEP, grid_cell_id
 from .utils import read_config
 from .paths import CONFIG_DIR, MOCK_CLIMATE_DIR
 
@@ -233,17 +235,13 @@ class WeatherDownloader:
         df = df.rename(columns={time_coord: "_time_utc"})
         df["_time_utc"] = pd.to_datetime(df["_time_utc"], utc=True)
 
-        # --- Grid-cell identifier (0-based col/row, zero-padded, NW origin) ----
-        lats_uniq = sorted(df["latitude"].unique())
-        lons_uniq = sorted(df["longitude"].unique())
-        north = float(max(lats_uniq))
-        west  = float(min(lons_uniq))
-        lat_step = float(lats_uniq[1] - lats_uniq[0]) if len(lats_uniq) > 1 else self.grid[0]
-        lon_step = float(lons_uniq[1] - lons_uniq[0]) if len(lons_uniq) > 1 else self.grid[1]
-
-        row_idx = ((north - df["latitude"]) / lat_step).round().astype(int)
-        col_idx = ((df["longitude"] - west)  / lon_step).round().astype(int)
-        df["grid_cell"] = col_idx.map(lambda x: f"{x:02d}") + "_" + row_idx.map(lambda x: f"{x:02d}")
+        # --- Grid-cell identifier: SERL's xx_yy, counted from 61N 8W whatever the area ----
+        if any(float(step) != GRID_CELL_STEP for step in self.grid):
+            logger.warning(
+                "weather.grid is %s but SERL grid_cell ids count %s-degree steps; "
+                "ids will not match the downloaded spacing.", self.grid, GRID_CELL_STEP,
+            )
+        df["grid_cell"] = grid_cell_id(df["latitude"].to_numpy(), df["longitude"].to_numpy())
         df = df.drop(columns=["latitude", "longitude"])
 
         # --- Timestamp columns (hourly, no half-hourly expansion) -----------
